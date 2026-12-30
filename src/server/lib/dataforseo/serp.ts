@@ -290,12 +290,19 @@ export type QueuedSerpOutcome<T> =
  * Collects one queued SERP task of any Google SERP type. Free, so not
  * metered (see fetchRankCheckTaskResult).
  */
-async function fetchQueuedSerpTask<T extends z.ZodTypeAny>(
-  input: { seType: string; taskId: string; itemSchema: T },
+export async function fetchQueuedSerpTask<T extends z.ZodTypeAny>(
+  input: {
+    /** "serp" unless the search belongs to another queued DataForSEO API. */
+    api?: "serp" | "merchant";
+    seType: string;
+    taskId: string;
+    itemSchema: T;
+  },
   signal?: AbortSignal,
 ): Promise<QueuedSerpOutcome<z.infer<T>>> {
+  const api = input.api ?? "serp";
   const response = await dataforseoGet(
-    `/v3/serp/google/${input.seType}/task_get/advanced/${encodeURIComponent(input.taskId)}`,
+    `/v3/${api}/google/${input.seType}/task_get/advanced/${encodeURIComponent(input.taskId)}`,
     { signal },
   );
   const task = response?.tasks?.[0];
@@ -313,7 +320,7 @@ async function fetchQueuedSerpTask<T extends z.ZodTypeAny>(
     if (!isNoResultsTask(task)) {
       const upstreamFailure = warnIfUpstreamTaskFailed(
         task.status_code,
-        `/v3/serp/google/${input.seType}/task_get`,
+        `/v3/${api}/google/${input.seType}/task_get`,
       );
       return {
         status: "failed",
@@ -363,7 +370,7 @@ export interface SerpTaskQuery extends SerpQuery {
 }
 
 /** Posts one SERP task and returns its task id. */
-async function postOneSerpTask(
+export async function postOneSerpTask(
   path: string,
   task: Record<string, unknown>,
 ): Promise<DataforseoApiResponse<string>> {

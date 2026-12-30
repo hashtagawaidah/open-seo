@@ -38,6 +38,11 @@ import {
   postSerpTask,
   SERP_ANALYSIS_DEPTH,
 } from "@/server/lib/dataforseo/serp";
+import {
+  postShoppingProductsTask,
+  postShoppingSellersTask,
+  SHOPPING_PAGE_SIZE,
+} from "@/server/lib/dataforseo/merchant";
 import { fetchLighthouseResult } from "@/server/lib/dataforseo/lighthouse";
 import { resolveGotoUrls } from "@/server/lib/dataforseo/appendix";
 import {
@@ -150,6 +155,11 @@ const LOCAL_SERP_TASK_USD = 0.0012;
 // one. measured: $0.0024 billed at depth 20.
 const GOOGLE_JOBS_PRIORITY_PAGE_USD = 0.0012;
 
+// Google Shopping (dataforseo.com/pricing/merchant/google-shopping-api): per
+// page of 40 products, or per product for its first 10 sellers.
+const SHOPPING_STANDARD_USD = 0.001;
+const SHOPPING_PRIORITY_USD = 0.002;
+
 type ProviderUsdEstimator<I> = (input: I) => number;
 
 /** Ties an estimator to a fetcher so it is typed against that fetcher's input. */
@@ -186,6 +196,17 @@ function daysInclusive(from: string, to: string) {
 
 /** One raw-USD upper-bound estimator per entry in createDataforseoClient. */
 export const dataforseoPricing = {
+  merchant: {
+    productsTaskPost: priced(
+      postShoppingProductsTask,
+      (input) =>
+        Math.ceil(input.depth / SHOPPING_PAGE_SIZE) *
+        (input.slow ? SHOPPING_STANDARD_USD : SHOPPING_PRIORITY_USD),
+    ),
+    sellersTaskPost: priced(postShoppingSellersTask, (input) =>
+      input.slow ? SHOPPING_STANDARD_USD : SHOPPING_PRIORITY_USD,
+    ),
+  },
   business: {
     businessListings: priced(
       fetchBusinessListingsSearch,

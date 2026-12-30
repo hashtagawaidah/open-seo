@@ -38,6 +38,10 @@ import { runRankTrackerTool } from "@/server/mcp/tools/run-rank-tracker";
 import { setRankTrackerScheduleTool } from "@/server/mcp/tools/set-rank-tracker-schedule";
 import { searchSerpLocationsTool } from "@/server/mcp/tools/search-serp-locations";
 import { getSerpResultsTool } from "@/server/mcp/tools/get-serp-results";
+import {
+  getGoogleShoppingSellersTool,
+  searchGoogleShoppingTool,
+} from "@/server/mcp/tools/google-shopping-tools";
 import { searchGoogleJobsTool } from "@/server/mcp/tools/search-google-jobs";
 import {
   crawlWebsiteTool,
@@ -207,6 +211,8 @@ export function registerOpenSeoTools(
   register(getSerpResultsTool);
   register(searchSerpLocationsTool);
   register(searchGoogleJobsTool);
+  register(searchGoogleShoppingTool);
+  register(getGoogleShoppingSellersTool);
   register(searchWebTool);
   register(scrapePageTool);
   register(mapWebsiteTool);

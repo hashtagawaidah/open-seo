@@ -1,3 +1,7 @@
+import {
+  postShoppingProductsTask,
+  postShoppingSellersTask,
+} from "@/server/lib/dataforseo/merchant";
 import type { CreditFeature } from "@/shared/billing-credit-features";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import {
@@ -212,6 +216,21 @@ export function createDataforseoClient(customer: BillingCustomerContext) {
         fetchRelevantPages,
         dataforseoPricing.domain.relevantPages,
         "domain_overview",
+      ),
+    },
+    // Google Shopping; DataForSEO bills task_post, collection is free.
+    merchant: {
+      productsTaskPost: meter(
+        customer,
+        postShoppingProductsTask,
+        dataforseoPricing.merchant.productsTaskPost,
+        "keyword_research",
+      ),
+      sellersTaskPost: meter(
+        customer,
+        postShoppingSellersTask,
+        dataforseoPricing.merchant.sellersTaskPost,
+        "keyword_research",
       ),
     },
     serp: {

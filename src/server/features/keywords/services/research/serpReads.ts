@@ -5,16 +5,26 @@ import { keywordSerps } from "@/server/lib/organic-serps";
 import {
   createDataforseoClient,
   fetchGoogleJobsTaskResult,
+  fetchShoppingProductsTaskResult,
+  fetchShoppingSellersTaskResult,
   type GoogleJobsItem,
   type GoogleJobsQuery,
   type SerpLiveItem,
   type SerpTaskQuery,
+  type ShoppingProductItem,
+  type ShoppingProductsQuery,
+  type ShoppingSellerItem,
+  type ShoppingSellersQuery,
 } from "@/server/lib/dataforseo";
 import {
   googleJobsItemSchema,
   serpSnapshotItemSchema,
   type QueuedSerpOutcome,
 } from "@/server/lib/dataforseo/serp";
+import {
+  shoppingProductItemSchema,
+  shoppingSellerItemSchema,
+} from "@/server/lib/dataforseo/merchant";
 import { AppError, asAppError } from "@/server/lib/errors";
 import { getCachedStrict, setCached } from "@/server/lib/r2-cache";
 
@@ -258,6 +268,48 @@ export async function readGoogleJobs(
         ),
       collect: fetchGoogleJobsTaskResult,
       itemSchema: googleJobsItemSchema,
+    },
+    [request],
+  );
+  return outcome;
+}
+
+/** One Google Shopping product search. */
+export async function readShoppingProducts(
+  billing: BillingCustomerContext,
+  request: SerpReadRequest<ShoppingProductsQuery>,
+): Promise<SerpReadOutcome<ShoppingProductItem>> {
+  const client = createDataforseoClient(billing);
+  const [outcome] = await readQueuedSerps(
+    {
+      post: (queries) =>
+        Promise.allSettled(
+          queries.map((query) => client.merchant.productsTaskPost(query)),
+        ),
+      collect: fetchShoppingProductsTaskResult,
+      itemSchema: shoppingProductItemSchema,
+      collectsOnRepeat: (query) => Boolean(query.slow),
+    },
+    [request],
+  );
+  return outcome;
+}
+
+/** The sellers of one Google Shopping product. */
+export async function readShoppingSellers(
+  billing: BillingCustomerContext,
+  request: SerpReadRequest<ShoppingSellersQuery>,
+): Promise<SerpReadOutcome<ShoppingSellerItem>> {
+  const client = createDataforseoClient(billing);
+  const [outcome] = await readQueuedSerps(
+    {
+      post: (queries) =>
+        Promise.allSettled(
+          queries.map((query) => client.merchant.sellersTaskPost(query)),
+        ),
+      collect: fetchShoppingSellersTaskResult,
+      itemSchema: shoppingSellerItemSchema,
+      collectsOnRepeat: (query) => Boolean(query.slow),
     },
     [request],
   );

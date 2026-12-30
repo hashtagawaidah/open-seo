@@ -65,3 +65,14 @@ export type {
   DomainPageSummaryItem,
   BacklinksHistoryItem,
 } from "@/server/lib/dataforseo/backlinks";
+
+export {
+  fetchShoppingProductsTaskResult,
+  fetchShoppingSellersTaskResult,
+} from "@/server/lib/dataforseo/merchant";
+export type {
+  ShoppingProductItem,
+  ShoppingProductsQuery,
+  ShoppingSellerItem,
+  ShoppingSellersQuery,
+} from "@/server/lib/dataforseo/merchant";

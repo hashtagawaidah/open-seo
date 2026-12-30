@@ -6,6 +6,7 @@ vi.mock("@/server/lib/runtime-env", () => ({
   getRequiredEnvValue: vi.fn(async () => "test-api-key"),
 }));
 
+import { postShoppingProductsTask } from "@/server/lib/dataforseo/merchant";
 import {
   postGoogleJobsTask,
   postLocalRankCheckTasks,
@@ -98,4 +99,32 @@ it("rejects duplicate local rank-check tags before calling DataForSEO", async ()
     }),
   ).rejects.toThrow("tags must be unique");
   expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it("posts a slow Google Shopping search on the standard queue", async () => {
+  const posted = stubTaskPost([
+    { id: "task-1", status_code: 20100, cost: 0.001 },
+  ]);
+
+  const { billing } = await postShoppingProductsTask({
+    ...query,
+    depth: 40,
+    priceMin: 10,
+    slow: true,
+  });
+
+  expect(billing).toEqual({
+    path: ["v3", "merchant", "google", "products", "task_post"],
+    costUsd: 0.001,
+  });
+  expect(posted()).toEqual([
+    {
+      keyword: "seo tools",
+      location_code: 2840,
+      language_code: "en",
+      depth: 40,
+      price_min: 10,
+      priority: 1,
+    },
+  ]);
 });

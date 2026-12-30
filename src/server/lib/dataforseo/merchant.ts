@@ -50,11 +50,17 @@ export const shoppingProductItemSchema = z.object({
   rank_absolute: z.number().nullish(),
   title: z.string().nullish(),
   seller: z.string().nullish(),
-  domain: z.string().nullish(),
   price: z.number().nullish(),
   old_price: z.number().nullish(),
   price_multiplier: z.number().nullish(),
   currency: z.string().nullish(),
+  tags: z.array(z.string()).nullish(),
+  delivery_info: z
+    .object({
+      delivery_message: z.string().nullish(),
+      delivery_price: z.object({ current: z.number().nullish() }).nullish(),
+    })
+    .nullish(),
   shopping_url: z.string().nullish(),
   product_id: z.string().nullish(),
   gid: z.string().nullish(),
@@ -66,7 +72,6 @@ export type ShoppingProductItem = z.infer<typeof shoppingProductItemSchema>;
 export const shoppingSellerItemSchema = z.object({
   type: z.string(),
   rank_absolute: z.number().nullish(),
-  title: z.string().nullish(),
   seller_name: z.string().nullish(),
   domain: z.string().nullish(),
   url: z.string().nullish(),
@@ -76,6 +81,7 @@ export const shoppingSellerItemSchema = z.object({
   total_price: z.number().nullish(),
   price_multiplier: z.number().nullish(),
   currency: z.string().nullish(),
+  // The shop's own listing title; the item's `title` only repeats the shop.
   details: z.string().nullish(),
   product_condition: z.string().nullish(),
   product_annotation: z.string().nullish(),

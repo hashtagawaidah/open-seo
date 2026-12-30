@@ -89,13 +89,16 @@ const productSchema = z.looseObject({
   position: z.number().nullable(),
   title: z.string().nullable(),
   seller: z.string().nullable(),
-  domain: z.string().nullable(),
   price: z.number().nullable(),
   // The price before a markdown, when Google shows one.
   oldPrice: z.number().nullable(),
   // Set when the price is a monthly instalment, not the full price.
   instalmentMonths: z.number().nullable(),
   currency: z.string().nullable(),
+  // Google's badges, such as "20% OFF".
+  tags: z.array(z.string()),
+  delivery: z.string().nullable(),
+  deliveryPrice: z.number().nullable(),
   sponsored: z.boolean(),
   url: z.string().nullable(),
   productId: z.string().nullable(),
@@ -107,7 +110,8 @@ const sellerSchema = z.looseObject({
   position: z.number().nullable(),
   seller: z.string().nullable(),
   domain: z.string().nullable(),
-  title: z.string().nullable(),
+  // The shop's own title for what it sells, which names the size.
+  listing: z.string().nullable(),
   price: z.number().nullable(),
   shipping: z.number().nullable(),
   tax: z.number().nullable(),
@@ -135,11 +139,13 @@ function toProduct(item: ShoppingProductItem): Product {
     position: item.rank_absolute ?? null,
     title: item.title ?? null,
     seller: item.seller ?? null,
-    domain: item.domain ?? null,
     price: item.price ?? null,
     oldPrice: item.old_price ?? null,
     instalmentMonths: instalmentMonths(item.price_multiplier),
     currency: item.currency ?? null,
+    tags: item.tags ?? [],
+    delivery: item.delivery_info?.delivery_message ?? null,
+    deliveryPrice: item.delivery_info?.delivery_price?.current ?? null,
     sponsored: item.type === PAID_TYPE,
     url: item.shopping_url ?? null,
     productId: item.product_id ?? null,
@@ -149,12 +155,11 @@ function toProduct(item: ShoppingProductItem): Product {
 }
 
 function toSeller(item: ShoppingSellerItem): Seller {
-  const offer = [item.product_annotation, item.details].filter(Boolean);
   return {
     position: item.rank_absolute ?? null,
     seller: item.seller_name ?? null,
     domain: item.domain ?? null,
-    title: item.title ?? null,
+    listing: item.details ?? null,
     price: item.base_price ?? null,
     shipping: item.shipping_price ?? null,
     tax: item.tax ?? null,
@@ -163,7 +168,7 @@ function toSeller(item: ShoppingSellerItem): Seller {
     currency: item.currency ?? null,
     condition: item.product_condition ?? null,
     availability: item.product_availability ?? null,
-    offer: offer.length ? offer.join("; ") : null,
+    offer: item.product_annotation ?? null,
     url: item.url ?? null,
   };
 }
@@ -176,6 +181,8 @@ const PRODUCT_COLUMNS: McpTableColumn<Product>[] = [
   { header: "old price", value: (row) => row.oldPrice },
   { header: "instalment months", value: (row) => row.instalmentMonths },
   { header: "currency", value: (row) => row.currency },
+  { header: "tags", value: (row) => row.tags.join(", ") || null },
+  { header: "delivery", value: (row) => row.delivery },
   { header: "ad", value: (row) => (row.sponsored ? "yes" : null) },
   { header: "productId", value: (row) => row.productId },
   { header: "gid", value: (row) => row.gid },
@@ -185,7 +192,7 @@ const PRODUCT_COLUMNS: McpTableColumn<Product>[] = [
 const SELLER_COLUMNS: McpTableColumn<Seller>[] = [
   { header: "#", value: (row) => row.position },
   { header: "seller", value: (row) => row.seller },
-  { header: "title", value: (row) => row.title },
+  { header: "listing", value: (row) => row.listing },
   { header: "price", value: (row) => row.price },
   { header: "shipping", value: (row) => row.shipping },
   { header: "total", value: (row) => row.total },
@@ -220,7 +227,7 @@ export const searchGoogleShoppingTool = {
   config: {
     title: "Search Google Shopping",
     description:
-      "Get the product listings Google Shopping shows for a search: title, seller, price, price before a markdown, currency, and the ids that get_google_shopping_sellers needs. Use it to see what other shops charge for a product. Google returns similar products too, so compare each title's brand, type and size before using its price; prices can include sales, marketplaces and used items. Usually answers in under a minute; when it says the search is still running, call it again with the same arguments to collect it at no extra charge. Repeating a completed call within 12 hours is free (empty results are not cached). Costs about $0.002 of DataForSEO usage per 40 listings, or half with slow, billed when the search starts.",
+      "Get the product listings Google Shopping shows for a search: title, seller, price, price before a markdown, currency, and the ids that get_google_shopping_sellers needs. Use it to see what other shops charge for a product. Google returns similar products too, so compare each title's brand, type and size before using its price; prices can include sales, bundles, marketplaces and used items. One shop can appear several times. Usually answers in under a minute; when it says the search is still running, call it again with the same arguments to collect it at no extra charge. Repeating a completed call within 12 hours is free (empty results are not cached). Costs about $0.002 of DataForSEO usage per 40 listings, or half with slow, billed when the search starts.",
     inputSchema: productsInputSchema,
     outputSchema: z.looseObject({
       ...outputBase,
@@ -304,7 +311,7 @@ export const getGoogleShoppingSellersTool = {
   config: {
     title: "Get Google Shopping sellers",
     description:
-      "Get the shops selling one Google Shopping product, up to 10: price, shipping, tax, total, condition, availability and offer. First call search_google_shopping, then pass every id it gave for the matching product (productId, gid and dataDocid; at least one is required). Usually answers in under a minute; when it says the lookup is still running, call it again with the same arguments to collect it at no extra charge. Repeating a completed call within 12 hours is free (empty results are not cached). Costs about $0.002 of DataForSEO usage, or half with slow, billed when the lookup starts.",
+      "Get the shops selling one Google Shopping product, up to 10: price, shipping, tax, total, condition, availability and offer. Google groups sizes and variants under one product, so check each listing's size before using its price; a missing shipping price means unknown, not free. First call search_google_shopping, then pass every id it gave for the matching product (productId, gid and dataDocid; at least one is required). Usually answers in under a minute; when it says the lookup is still running, call it again with the same arguments to collect it at no extra charge. Repeating a completed call within 12 hours is free (empty results are not cached). Costs about $0.002 of DataForSEO usage, or half with slow, billed when the lookup starts.",
     inputSchema: sellersInputSchema,
     outputSchema: z.looseObject({
       ...outputBase,

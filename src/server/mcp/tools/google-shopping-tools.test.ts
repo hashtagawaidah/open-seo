@@ -77,17 +77,17 @@ it("starts a slow search once and collects it on the repeat", async () => {
   expect(mocks.productsTaskPost).toHaveBeenCalledTimes(1);
 });
 
-it("returns each seller's price with shipping", async () => {
+it("returns each seller's own listing and price with shipping", async () => {
   mocks.fetchSellers.mockResolvedValue({
     status: "completed",
     items: [
       {
         type: "shops_list",
         seller_name: "Example Shop",
+        details: "Obsession Men 2.5 oz EDT Spray",
         base_price: 30,
         shipping_price: 5.99,
         total_price: 35.99,
-        product_condition: "New",
       },
     ],
   });
@@ -98,7 +98,13 @@ it("returns each seller's price with shipping", async () => {
 
   expect(result.structuredContent).toMatchObject({
     sellers: [
-      { seller: "Example Shop", price: 30, shipping: 5.99, total: 35.99 },
+      {
+        seller: "Example Shop",
+        listing: "Obsession Men 2.5 oz EDT Spray",
+        price: 30,
+        shipping: 5.99,
+        total: 35.99,
+      },
     ],
   });
 });
